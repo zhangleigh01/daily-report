@@ -88,6 +88,18 @@ details.acc .acc-body{padding:11px 13px 13px;}
 .rpt .item{margin:2px 0;}
 .rpt .muted{color:#555;}
 .rpt .foot td{font-size:12.5px;color:#333;height:34px;}
+.auto-hint{font-size:11px;color:var(--purple-d);background:var(--purple-l);border-radius:10px;padding:1px 7px;margin-left:6px;font-weight:600;vertical-align:middle;}
+/* 出图紧凑宽幅模式（参考微信群日报表格，近方形Excel风） */
+.rpt.export{width:1080px;font-size:13.5px;line-height:1.38;color:#111;}
+.rpt.export .rpt-head{padding:8px 14px 6px;}
+.rpt.export .rpt-head .t1{font-size:18px;}
+.rpt.export .rpt-head .t2{font-size:12px;margin-top:2px;}
+.rpt.export td{padding:3px 7px;}
+.rpt.export .sec td{padding:4px 8px;font-size:13.5px;}
+.rpt.export .lab,.rpt.export .lab2{width:70px;}
+.rpt.export .item{margin:0;}
+.rpt.export .grp{margin:2px 0 1px;}
+.rpt.export .foot td{height:26px;font-size:11.5px;}
 .mask{position:fixed;inset:0;background:rgba(20,24,33,.55);z-index:50;display:none;align-items:flex-end;justify-content:center;}
 .mask.show{display:flex;}
 .sheet{background:#fff;width:100%;max-width:520px;border-radius:18px 18px 0 0;padding:16px 14px 26px;max-height:92vh;overflow:auto;}
@@ -136,9 +148,9 @@ details.acc .acc-body{padding:11px 13px 13px;}
       <div><label class="fld">直接上级</label><input type="text" id="fLeader" value="厂长"></div>
     </div>
     <div class="row3">
-      <div><label class="fld">应到人数</label><input type="number" id="fShould" inputmode="numeric"></div>
-      <div><label class="fld">实到人数</label><input type="number" id="fActual" inputmode="numeric"></div>
-      <div><label class="fld">请假/缺勤</label><input type="number" id="fLeave" inputmode="numeric"></div>
+      <div><label class="fld">应到人数</label><input type="number" id="fShould" inputmode="numeric" value="36"></div>
+      <div><label class="fld">实到人数<span class="auto-hint">自动算</span></label><input type="number" id="fActual" inputmode="numeric"></div>
+      <div><label class="fld">请假/缺勤</label><input type="number" id="fLeave" inputmode="numeric" value="0"></div>
     </div>
     <label class="fld">请假原因（无则留空）</label>
     <input type="text" id="fLeaveReason" placeholder="如：事假、病假…">
@@ -249,35 +261,6 @@ details.acc .acc-body{padding:11px 13px 13px;}
     <button class="btn btn-line btn-sm" id="btnCopyAll" style="width:100%;margin-top:8px;">复制全部数据到剪贴板</button>
   </div>
 
-  <div class="card">
-    <details class="acc" id="installAcc">
-      <summary>📱 怎么装到手机桌面（像App）？</summary>
-      <div class="acc-body help-steps" id="installBody">
-        <div id="installDetect" class="quick-tip" style="margin-bottom:10px;"></div>
-        <div id="installDefault">
-          <b>iPhone 安装步骤（必须用 Safari，不能在微信里直接装）：</b><br>
-          1. 先在微信里点右上角「···」→「在 Safari 中打开」（若没有该选项，说明是本地文件/附件，需用下方"固定网址"方式）；<br>
-          2. 在 Safari 底部点<b>分享图标</b>（方框向上箭头 ↑）；<br>
-          3. 向下滑动，点「<b>添加到主屏幕</b>」→ 右上角「添加」；<br>
-          4. 桌面出现「生产日报」图标，以后点图标全屏使用。<br>
-          <span style="color:var(--sub)">注意：桌面图标、Safari 网页、微信内打开，三者本地数据互不互通，请固定只用桌面图标这一个入口；换手机前先导出备份。</span>
-        </div>
-        <div id="installWechat" style="display:none;">
-          <b>你现在是在微信里打开的，微信不允许直接"添加到桌面"。</b><br>
-          请点右上角「···」→ 选择「<b>在 Safari 中打开</b>」，再按上面 2–4 步操作。<br>
-          <span style="color:var(--sub)">如果菜单里没有"在 Safari 中打开"，说明打开的是微信附件（本地文件），这种方式无法装桌面、也可能不保存数据；请改用我发给你的固定网址。</span>
-        </div>
-        <div id="installFile" style="display:none;">
-          <b>你现在打开的是手机本地文件（不是网址）。</b><br>
-          本地文件无法添加到 iPhone 桌面，且数据可能不保存。请使用固定网址（部署后我会把二维码/链接发你），在 Safari 打开后再"添加到主屏幕"。
-        </div>
-        <div id="installStandalone" style="display:none;">
-          ✅ 你已经从桌面图标打开了，这就是 App 模式，直接用即可。<br>
-          <span style="color:var(--sub)">请始终从这个桌面图标进入，不要同时用 Safari 或微信打开，以免数据分散。</span>
-        </div>
-      </div>
-    </details>
-  </div>
 </div>
 
 <div class="bottom-bar"><div class="inner"><button class="btn btn-primary" id="btnGen">生成日报长图</button></div></div>
@@ -490,21 +473,132 @@ function renderQuick(){
   box.appendChild(row);
  });
 }
+/* ===== 核心数据：按车间智能归并（同产品更新数量，不重复堆叠） ===== */
+var WORKSHOP_ORDER=["mix","pack","ferm","other"];
+var WORKSHOP_TITLE={mix:"调配、灌装车间完成：",pack:"包装车间完成：",ferm:"发酵车间完成："};
+function workshopOf(t){
+  if(/调配|灌装/.test(t))return "mix";
+  if(/包装/.test(t))return "pack";
+  if(/发酵/.test(t))return "ferm";
+  return "other";
+}
+function isDataTitle(l){
+  var t=stripNum(l).replace(/[:：\s]+$/,"");
+  if(!t||t.length>24)return false;
+  if(/\d/.test(t)&&/(包|盒|支|瓶|袋|公斤|千克|kg|吨|箱|条|个|件|套|罐|桶|片|粒|ml|毫升|升|L)/i.test(t))return false;
+  return /(车间|工段|班组|小组)/.test(t)||/^(调配|灌装|包装|发酵)/.test(t);
+}
+function normProductName(s){
+  var x=String(s||"");
+  x=x.replace(/\d[\d,，.]*\s*(?:ml|毫升|l|升|g|克|kg|公斤|千克|包|盒|支|瓶|袋|箱|条|个|件|套|罐|桶|片|粒)/gi,"");
+  x=x.replace(/(固体饮料|风味饮料|口服液|饮品|饮料|食品|产品)/g,"");
+  return x.replace(/[\s，。、；：:,.!?！？（）()【】\[\]"'“”‘’\-—_/\\|·~～]/g,"").toLowerCase();
+}
+var QTY_RE=/\d[\d,，.]*\s*(?:包|盒|支|瓶|袋|公斤|千克|kg|吨|箱|条|个|件|套|罐|桶|片|粒|ml|毫升|升|L)/gi;
+function allQtyMatches(s){
+  var re=new RegExp(QTY_RE.source,"gi"),all=[],m;
+  while((m=re.exec(s))!==null)all.push(m);
+  return all;
+}
+function extractProduct(line){
+  var s=stripNum(line).trim();
+  var all=allQtyMatches(s);
+  var qm=all.length?all[all.length-1]:null; // 最后一个“数字+单位”才是产量（前面可能有50ml、1条线等规格）
+  var qty=qm?qm[0]:"";
+  var name=s;
+  if(qm)name=s.slice(0,qm.index);
+  name=name.replace(/(组装成品|手工贴标|灌装|熬制|榨汁|组装|贴标|生产|完成|产量|成品|已完单|完单|已完成|的|了)/g,"");
+  name=name.replace(/^[，,。；;：:、\s]+|[，,。；;：:、\s]+$/g,"").trim();
+  return {name:name,qty:qty,done:/已完单|已完成|完单|已完工/.test(s),raw:s};
+}
+function sameProduct(a,b){
+  if(!a||!b)return false;
+  if(a===b)return true;
+  if(a.length>=4&&b.length>=4&&(a.indexOf(b)>=0||b.indexOf(a)>=0))return true;
+  return false;
+}
+function replaceQty(oldRaw,newQty){
+  if(!newQty)return oldRaw;
+  var all=allQtyMatches(oldRaw);
+  if(!all.length)return oldRaw;
+  var last=all[all.length-1];
+  return oldRaw.slice(0,last.index)+newQty+oldRaw.slice(last.index+last[0].length);
+}
+function parseDataGroups(text){
+  var g={mix:{title:"",items:[]},pack:{title:"",items:[]},ferm:{title:"",items:[]},other:{title:"",items:[]}};
+  var cur="other";
+  splitLines(text).forEach(function(l){
+    var t0=stripNum(l).trim();
+    // 同行标题：“调配灌装车间：英婷……” 或 “包装车间: ……”
+    var hm=t0.match(/^([\u4e00-\u9fa5A-Za-z0-9、]{2,12}?(?:车间|工段|班组|小组))\s*[:：]\s*(.+)$/);
+    if(hm&&!/\d/.test(hm[1])){
+      cur=workshopOf(hm[1]);
+      if(!g[cur].title)g[cur].title=hm[1];
+      var rest=hm[2].trim();
+      if(rest)g[cur].items.push(extractProduct(rest));
+      return;
+    }
+    if(isDataTitle(l)){
+      cur=workshopOf(stripNum(l));
+      var tt=stripNum(l).replace(/[:：\s]+$/,"");
+      if(!g[cur].title)g[cur].title=tt;
+      return;
+    }
+    var t=stripNum(l).trim();
+    if(!t)return;
+    g[cur].items.push(extractProduct(l));
+  });
+  return g;
+}
+function mergeData(oldText,newText){
+  if(!newText||!newText.trim())return oldText||"";
+  var og=parseDataGroups(oldText||""),ng=parseDataGroups(newText);
+  WORKSHOP_ORDER.forEach(function(k){
+    var o=og[k],n=ng[k];
+    if(!n.items.length)return;
+    n.items.forEach(function(np){
+      var hit=-1;
+      for(var i=0;i<o.items.length;i++){if(sameProduct(o.items[i].name,np.name)){hit=i;break;}}
+      if(hit>=0){
+        var old=o.items[hit],merged=old.raw;
+        if(np.qty)merged=replaceQty(old.raw,np.qty);
+        if(np.done&&!old.done)merged=merged.replace(/[。.\s]*$/,"")+"，已完单。";
+        o.items[hit].raw=merged;
+        o.items[hit].done=old.done||np.done;
+      }else{
+        o.items.push(np);
+      }
+    });
+    if(!o.title)o.title=n.title||WORKSHOP_TITLE[k]||"";
+  });
+  var out=[],sec=0;
+  WORKSHOP_ORDER.forEach(function(k){
+    var g=og[k];
+    if(!g.items.length)return;
+    if(k!=="other"||g.title){
+      sec++;
+      var title=(g.title||WORKSHOP_TITLE[k]||"").replace(/^[\d.、\s]+/,"").replace(/[:：]?$/,"：");
+      out.push(sec+"."+title);
+    }
+    g.items.forEach(function(it,i){
+      out.push((i+1)+"、"+String(it.raw).replace(/^[\d.、\s]+/,""));
+    });
+  });
+  return out.join("\n");
+}
+/* 人数联动：实到=应到-请假 */
+function calcActual(){
+  var sh=parseFloat($("fShould").value),lv=parseFloat($("fLeave").value);
+  if(isNaN(sh))return;
+  if(isNaN(lv))lv=0;
+  $("fActual").value=Math.max(0,sh-lv);
+}
 function appendProduct(groupName,it,qty,done){
- var el=$("fData"),lines=splitLines(el.value),lastGroup=-1;
- lines.forEach(function(l,i){if(isGroupLine(l))lastGroup=i;});
- var lastTitle=lastGroup>=0?stripNum(lines[lastGroup]):"";
- var same=lastTitle&&(lastTitle.indexOf(groupName)>=0||groupName.indexOf(lastTitle)>=0);
+ var el=$("fData");
  var sentence=it.name+it.action+qty+it.unit+(done?"，已完单。":"。");
- if(same){
-  var cnt=0;for(var i=lastGroup+1;i<lines.length;i++){if(!isGroupLine(lines[i]))cnt++;}
-  lines.push((cnt+1)+"、"+sentence);
- }else{
-  var gn=0;lines.forEach(function(l){if(isGroupLine(l))gn++;});
-  lines.push((gn+1)+"."+groupName+"完成：");
-  lines.push("1、"+sentence);
- }
- el.value=lines.join("\n");render();updateCounts();autoSave();toast("已添加："+it.name);
+ var incoming=(groupName||"")+"完成：\n1、"+sentence;
+ el.value=mergeData(el.value,incoming);
+ render();updateCounts();autoSave();toast("已添加："+it.name);
 }
 
 /* 智能拆分 */
@@ -526,7 +620,7 @@ function splitRaw(){
  var b={done:[],data:[],issue:[],project:[],plan:[],support:[]},cur=null,titleHits=0;
  lines.forEach(function(s){var tk=detectTitle(s);if(tk){cur=tk;titleHits++;return;}b[cur||classify(s)].push(s);});
  var map={done:"fDone",data:"fData",issue:"fIssue",project:"fProject",plan:"fPlan",support:"fSupport"},lab={done:"完成",data:"数据",issue:"问题",project:"专项",plan:"计划",support:"协调"},filled=[];
- Object.keys(b).forEach(function(k){if(!b[k].length)return;var el=$(map[k]);if(!el)return;var add=b[k].join("\n");el.value=el.value.trim()?el.value.replace(/\s+$/,"")+"\n"+add:add;filled.push(lab[k]);});
+ Object.keys(b).forEach(function(k){if(!b[k].length)return;var el=$(map[k]);if(!el)return;var add=b[k].join("\n");if(k==="data"){el.value=mergeData(el.value,add);}else{el.value=el.value.trim()?el.value.replace(/\s+$/,"")+"\n"+add:add;}filled.push(lab[k]);});
  if(!filled.length){alert("没有识别到可填入的内容。\n\n请确认：1）已把群里的文字整段复制进来（语音需先转文字）；2）每行一条。\n你也可以直接在下方各栏目手动粘贴。");return;}
  toast("已拆分到："+filled.join("、")+"，请核对数字");autoSave();render();updateCounts();
 }
@@ -616,10 +710,15 @@ function importBackup(file){
 var lastBlob;
 function genImage(){
  if(typeof html2canvas==="undefined"){toast("截图组件未加载");return;}
- var node=$("preview");toast("正在生成…");
- html2canvas(node,{scale:3,backgroundColor:"#fff",useCORS:true,logging:false,windowWidth:node.scrollWidth}).then(function(cv){
+ var src=$("preview");toast("正在生成…");
+ var holder=document.createElement("div");
+ holder.style.cssText="position:fixed;left:-10000px;top:0;width:1080px;background:#fff;z-index:-1;";
+ var clone=src.cloneNode(true);
+ clone.classList.add("export");clone.style.width="1080px";clone.style.maxWidth="1080px";
+ holder.appendChild(clone);document.body.appendChild(holder);
+ html2canvas(clone,{scale:1.15,backgroundColor:"#fff",useCORS:true,logging:false,width:1080,windowWidth:1080}).then(function(cv){
   cv.toBlob(function(b){lastBlob=b;$("resultImg").src=URL.createObjectURL(b);$("mask").classList.add("show");},"image/png");
- }).catch(function(e){toast("生成失败："+(e&&e.message?e.message:"未知"));});
+ }).catch(function(e){toast("生成失败："+(e&&e.message?e.message:"未知"));}).then(function(){if(holder.parentNode)holder.parentNode.removeChild(holder);});
 }
 function shareImage(){
  if(!lastBlob){toast("请先生成图片");return;}
@@ -636,7 +735,9 @@ function bind(){
    $("fDate").value=today;renderDateQuick();
    var p=loadProfile();
    if(p.dept)$("fDept").value=p.dept;if(p.reporter)$("fReporter").value=p.reporter;if(p.leader)$("fLeader").value=p.leader;
-   if(p.should)$("fShould").value=p.should;if(p.actual)$("fActual").value=p.actual;if(p.leave!=="")$("fLeave").value=p.leave;
+   if(p.should)$("fShould").value=p.should;else $("fShould").value=36;
+   if(p.leave!=="")$("fLeave").value=p.leave;else $("fLeave").value=0;
+   if(p.actual)$("fActual").value=p.actual;
    var all=loadAll(),ever=!!localStorage.getItem(STORE_KEY);
    if(!localStorage.getItem(TPL_KEY))localStorage.setItem(TPL_KEY,JSON.stringify(DEFAULT_TPL));
    getProductsText();
@@ -648,6 +749,7 @@ function bind(){
 
  safe("表单回填",function(){
  FIELDS.forEach(function(k){var el=$("f"+cap(k));if(!el)return;el.addEventListener("input",function(){try{render();updateCounts();autoSave();}catch(e){console.error(e);}});el.addEventListener("change",function(){try{autoSave();}catch(e){}});});
+ ["fShould","fLeave"].forEach(function(id){var el=$(id);if(el)el.addEventListener("input",function(){try{calcActual();render();updateCounts();autoSave();}catch(e){console.error(e);}});});
  });
  var lastDate=today;
  function on(id,ev,fn){var el=$(id);if(!el){console.warn("缺少元素",id);return;}el.addEventListener(ev,function(){try{fn.apply(this,arguments);}catch(e){console.error("按钮["+id+"]",e);var b=document.getElementById("errBar");if(b){b.style.display="block";b.textContent="操作失败["+id+"]："+(e&&e.message);}toast("操作失败，请截图发我");}});}
