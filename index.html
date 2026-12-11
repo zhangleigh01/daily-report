@@ -115,8 +115,17 @@ details.acc .acc-body{padding:11px 13px 13px;}
 .wmerge[open]>summary::before{content:"▾ ";}
 .wbox{margin:9px 0;}
 .wbox label{display:block;font-size:13px;font-weight:700;color:var(--purple-d);margin-bottom:4px;}
-.wbox textarea{min-height:62px;font-size:14px;line-height:1.55;}
+.wbox textarea{min-height:96px !important;font-size:14px;line-height:1.6;}
 .clear-sec{margin-top:6px !important;}
+.acc-body>textarea,#rawMsg{min-height:132px !important;line-height:1.65;}
+#tplEditor textarea{min-height:96px !important;}
+textarea{max-height:480px;}
+.seg-tabs{display:flex;gap:8px;margin:10px 0 2px;}
+.seg{flex:1;border:1px solid var(--line);background:#fff;color:var(--sub);border-radius:9px;padding:10px 6px;font-size:13.5px;font-weight:700;cursor:pointer;font-family:inherit;line-height:1.3;}
+.seg.active{background:var(--purple);color:#fff;border-color:var(--purple);}
+.phrase-toggle{margin-top:8px;width:100%;border:1px dashed #b9a6f5;background:#faf8ff;color:var(--purple-d);border-radius:8px;padding:8px;font-size:12.5px;font-weight:700;cursor:pointer;font-family:inherit;}
+.phrase-box{margin-top:6px;}
+.phrase-box textarea{min-height:96px !important;}
 .toast{position:fixed;left:50%;bottom:110px;transform:translateX(-50%);background:rgba(20,24,33,.88);color:#fff;padding:10px 18px;border-radius:22px;font-size:13.5px;z-index:80;opacity:0;transition:opacity .2s;pointer-events:none;max-width:86%;text-align:center;}
 .toast.show{opacity:1;}
 .bottom-bar{position:fixed;left:0;right:0;bottom:0;background:#fff;padding:10px 14px calc(10px + env(safe-area-inset-bottom));box-shadow:0 -2px 12px rgba(0,0,0,.08);z-index:40;}
@@ -139,11 +148,26 @@ details.acc .acc-body{padding:11px 13px 13px;}
 
   <div class="card">
     <h2>① 粘贴群消息，自动归类 <span class="hint">可选</span></h2>
-    <div class="quick-tip">把各车间群里的报数整段复制进来，点「智能拆分」；语音先转文字。分完可在下方逐格改。</div>
-    <textarea id="rawMsg" style="min-height:100px" placeholder="例如：&#10;1.调配、灌装车间完成：1、英婷…30300包。&#10;2.包装车间完成：…&#10;明日计划：…"></textarea>
-    <div class="btn-row">
-      <button class="btn btn-primary" id="btnSplit">智能拆分填入</button>
-      <button class="btn btn-line" id="btnClearRaw">清空</button>
+    <div class="seg-tabs">
+      <button type="button" class="seg active" data-pane="paneAuto">整段粘贴 · 自动拆分</button>
+      <button type="button" class="seg" data-pane="paneW">分车间粘贴 · 合并</button>
+    </div>
+    <div id="paneAuto">
+      <div class="quick-tip">把各车间群里的报数整段复制进来，点「智能拆分」；语音先转文字。本次识别到的栏目会覆盖旧内容，分完可在下方逐格改。</div>
+      <textarea id="rawMsg" placeholder="例如：&#10;1.调配、灌装车间完成：1、英婷…30300包。&#10;2.包装车间完成：…&#10;明日计划：…"></textarea>
+      <div class="btn-row">
+        <button class="btn btn-primary" id="btnSplit">智能拆分填入</button>
+        <button class="btn btn-line" id="btnClearRaw">清空</button>
+      </div>
+    </div>
+    <div id="paneW" style="display:none;">
+      <div class="quick-tip">群里按车间分开发时用这个更稳：三个框分别粘，点合并后按固定顺序编号，覆盖下方「核心数据」。</div>
+      <div class="wbox"><label>① 调配、灌装车间</label><textarea id="wMix" placeholder="只粘这一个车间的报数，每行一条；例如：1、英婷…50ml灌装30300包。"></textarea></div>
+      <div class="wbox"><label>② 包装车间</label><textarea id="wPack" placeholder="只粘包装车间的报数，每行一条"></textarea></div>
+      <div class="wbox"><label>③ 发酵车间</label><textarea id="wFerm" placeholder="只粘发酵车间的报数，每行一条"></textarea></div>
+      <button type="button" class="btn btn-primary" id="btnMergeW" style="width:100%;">合并到核心数据（覆盖旧内容）</button>
+      <button type="button" class="btn btn-line btn-sm" id="btnClearW" style="width:100%;margin-top:6px;">清空三个分粘框</button>
+      <div class="quick-tip" style="margin-top:6px;">同一车间有多条就一起粘进对应框（每行一条）；三个框按日期自动保存。</div>
     </div>
   </div>
 
@@ -173,11 +197,11 @@ details.acc .acc-body{padding:11px 13px 13px;}
 
   <div class="card" style="padding:6px 14px;">
     <details class="acc" id="tplDetails">
-      <summary>⚙️ 固定话术 · 产品库（只设一次）<span class="tag">每天少打字</span></summary>
+      <summary>⚙️ 固定话术 · 紫色标签 · 产品库（可随时改）<span class="tag">每天少打字</span></summary>
       <div class="acc-body">
         <div class="tpl-note">
           <b>① 每天自动带入</b>：巡查、明日计划等基本不变的话，新一天自动填好，当天可改。<br>
-          <b>② 常用语点选</b>：填写时点紫色标签插入。<br>
+          <b>② 常用语（紫色标签）</b>：填写时点标签插入；想增删改，可在每个栏目下方点「✏️ 编辑本栏紫色常用语」，也可在下面统一编辑。<br>
           <b>③ 产品库</b>：快速录产量用，每行一个产品，格式「名称|动作|单位」；车间用「## 车间名」开头。
         </div>
         <div id="tplEditor"></div>
@@ -205,18 +229,7 @@ details.acc .acc-body{padding:11px 13px 13px;}
           <div id="qItems" style="margin-top:6px;"></div>
           <label class="switch-line"><input type="checkbox" id="qDone"> 本次添加的条目默认带「已完单」</label>
         </div>
-        <details class="wmerge" id="wMergeDetails">
-          <summary>📥 分车间粘贴（推荐：三个框分别粘，再合并）</summary>
-          <div class="acc-body" style="padding-top:6px;">
-            <div class="wbox"><label>① 调配、灌装车间</label><textarea id="wMix" placeholder="只粘这一个车间的报数，每行一条；例如：1、英婷…50ml灌装30300包。"></textarea></div>
-            <div class="wbox"><label>② 包装车间</label><textarea id="wPack" placeholder="只粘包装车间的报数，每行一条"></textarea></div>
-            <div class="wbox"><label>③ 发酵车间</label><textarea id="wFerm" placeholder="只粘发酵车间的报数，每行一条"></textarea></div>
-            <button type="button" class="btn btn-primary" id="btnMergeW" style="width:100%;">合并到核心数据（覆盖旧内容）</button>
-            <button type="button" class="btn btn-line btn-sm" id="btnClearW" style="width:100%;margin-top:6px;">清空三个分粘框</button>
-            <div class="quick-tip" style="margin-top:6px;">同一车间有多条就一起粘进对应框（每行一条）；点合并后按「调配灌装→包装→发酵」固定顺序编号，覆盖下方旧数据。</div>
-          </div>
-        </details>
-        <div class="quick-tip" style="margin-top:9px;">也可直接把整段群消息粘到顶部「智能拆分」；车间标题会自动加粗。</div>
+        <div class="quick-tip" style="margin-top:9px;">整段群消息可粘到顶部「① 粘贴群消息」自动拆分；若按车间分开发，用顶部「分车间粘贴」标签页。车间标题会自动加粗。</div>
         <textarea id="fData" style="min-height:150px" placeholder="1.调配、灌装车间完成：&#10;1、英婷…50ml灌装30300包。"></textarea>
         <div class="chips" data-sec="data"></div>
       </div>
@@ -403,7 +416,7 @@ function parseProducts(text){var groups=[],cur=null;splitLines(text).forEach(fun
 function serializeProducts(g){return g.map(function(x){return "##"+x.name+"\n"+x.items.map(function(it){return [it.name,it.action,it.unit].join("|");}).join("\n");}).join("\n");}
 
 function currentState(){var s={};FIELDS.forEach(function(k){var el=$("f"+cap(k));if(!el)return;if(el.type==="checkbox")s[k]=el.checked;else if(el.type==="number")s[k]=el.value===""?"":Number(el.value);else s[k]=el.value;});["wMix","wPack","wFerm"].forEach(function(id){var el=$(id);if(el)s[id]=el.value;});return s;}
-function applyState(s){FIELDS.forEach(function(k){var el=$("f"+cap(k));if(!el||s[k]===undefined||s[k]===null)return;if(el.type==="checkbox")el.checked=!!s[k];else el.value=s[k];});["wMix","wPack","wFerm"].forEach(function(id){var el=$(id);if(el&&s[id]!==undefined&&s[id]!==null)el.value=s[id];});render();updateCounts();refreshHist();if(typeof renderDateQuick==="function")renderDateQuick();}
+function applyState(s){FIELDS.forEach(function(k){var el=$("f"+cap(k));if(!el||s[k]===undefined||s[k]===null)return;if(el.type==="checkbox")el.checked=!!s[k];else el.value=s[k];});["wMix","wPack","wFerm"].forEach(function(id){var el=$(id);if(el&&s[id]!==undefined&&s[id]!==null)el.value=s[id];});render();updateCounts();refreshHist();if(typeof renderDateQuick==="function")renderDateQuick();if(typeof autoGrowAll==="function")autoGrowAll();}
 var saveTimer;
 function autoSave(){clearTimeout(saveTimer);saveTimer=setTimeout(function(){var s=currentState();if(s.date){var a=loadAll();a[s.date]=s;saveAll(a);}saveProfile();refreshHist();},350);}
 
@@ -465,13 +478,14 @@ function renderTplEditor(){
  box.innerHTML=h;
  SECTIONS.forEach(function(s){
   var a=$("tAuto"+cap(s.key));if(a)a.addEventListener("input",function(){var tt=getTpl();tt.auto[s.key]=splitLines(a.value);saveTpl(tt);});
-  var p=$("tPhr"+cap(s.key));if(p)p.addEventListener("input",function(){var tt=getTpl();tt.phrases[s.key]=splitLines(p.value);saveTpl(tt);renderChips();});
+  var p=$("tPhr"+cap(s.key));if(p)p.addEventListener("input",function(){var tt=getTpl();tt.phrases[s.key]=splitLines(p.value);saveTpl(tt);renderChips();var it=document.querySelector('textarea[data-phrase-key="'+s.key+'"]');if(it)it.value=p.value;});
  });
  $("tProducts").addEventListener("input",function(){localStorage.setItem(PROD_KEY,this.value);renderQuick();});
  $("btnResetTpl").addEventListener("click",function(){
   if(!confirm("恢复默认话术？你改过的自动带入和常用语会被覆盖（产品库不受影响）。"))return;
   localStorage.removeItem(TPL_KEY);renderTplEditor();renderChips();toast("已恢复默认话术");
  });
+ if(typeof autoGrowAll==="function")autoGrowAll();
 }
 
 /* 快速录产量 */
@@ -615,6 +629,10 @@ function calcActual(){
   if(isNaN(lv))lv=0;
   $("fActual").value=Math.max(0,sh-lv);
 }
+/* 编辑框随内容自动增高（上限480px，超出内部滚动） */
+function autoGrow(el){if(!el||el.tagName!=="TEXTAREA")return;el.style.height="auto";el.style.height=Math.min(el.scrollHeight,480)+"px";}
+function autoGrowAll(){document.querySelectorAll("textarea").forEach(autoGrow);}
+document.addEventListener("input",function(e){if(e.target&&e.target.tagName==="TEXTAREA")autoGrow(e.target);});
 function appendProduct(groupName,it,qty,done){
  var el=$("fData");
  var sentence=it.name+it.action+qty+it.unit+(done?"，已完单。":"。");
@@ -695,6 +713,49 @@ function injectClearButtons(){
     });
     ta.after(b);
   });
+}
+/* 每个栏目下方就地编辑紫色常用语（与顶部固定话术编辑器共用同一份数据） */
+function injectPhraseEditors(){
+  SECTIONS.forEach(function(s){
+    var chips=document.querySelector('.chips[data-sec="'+s.key+'"]');
+    if(!chips||chips.parentNode.querySelector(".phrase-edit-wrap"))return;
+    var wrap=document.createElement("div");
+    wrap.className="phrase-edit-wrap";
+    wrap.innerHTML='<button type="button" class="phrase-toggle">✏️ 编辑本栏紫色常用语</button>'+
+      '<div class="phrase-box" style="display:none;"><textarea data-phrase-key="'+s.key+'" rows="3" placeholder="每行一条；删掉某行即删除该标签，新增一行即增加标签"></textarea>'+
+      '<div class="quick-tip" style="margin-top:4px;">每行一条，改完自动保存，上方紫色标签即时更新。</div></div>';
+    chips.after(wrap);
+    var btn=wrap.querySelector(".phrase-toggle"),box=wrap.querySelector(".phrase-box"),ta=wrap.querySelector("textarea");
+    function sync(){var t=getTpl();ta.value=(t.phrases[s.key]||[]).join("\n");autoGrow(ta);}
+    btn.addEventListener("click",function(){
+      var open=box.style.display!=="none";
+      box.style.display=open?"none":"block";
+      btn.textContent=open?"✏️ 编辑本栏紫色常用语":"收起常用语编辑";
+      if(!open){sync();setTimeout(function(){autoGrow(ta);},40);}
+    });
+    ta.addEventListener("input",function(){
+      var t=getTpl();t.phrases[s.key]=splitLines(ta.value);saveTpl(t);renderChips();
+      var top=$("tPhr"+cap(s.key));if(top)top.value=ta.value;
+      autoGrow(ta);
+    });
+  });
+}
+/* 顶部“整段拆分 / 分车间合并”标签切换 */
+function bindSegTabs(){
+  var tabs=document.querySelectorAll(".seg-tabs .seg");
+  tabs.forEach(function(b){
+    b.addEventListener("click",function(){
+      tabs.forEach(function(x){x.classList.remove("active");});
+      b.classList.add("active");
+      var p=b.getAttribute("data-pane");
+      var a=$("paneAuto"),w=$("paneW");
+      if(a)a.style.display=p==="paneAuto"?"":"none";
+      if(w)w.style.display=p==="paneW"?"":"none";
+      if(p==="paneW")setTimeout(autoGrowAll,60);
+    });
+  });
+  var td=$("tplDetails");
+  if(td)td.addEventListener("toggle",function(){if(td.open)setTimeout(autoGrowAll,60);});
 }
 
 /* 预览 */
@@ -823,7 +884,7 @@ function bind(){
  FIELDS.forEach(function(k){var el=$("f"+cap(k));if(!el)return;el.addEventListener("input",function(){try{render();updateCounts();autoSave();}catch(e){console.error(e);}});el.addEventListener("change",function(){try{autoSave();}catch(e){}});});
  ["fShould","fLeave"].forEach(function(id){var el=$(id);if(el)el.addEventListener("input",function(){try{calcActual();render();updateCounts();autoSave();}catch(e){console.error(e);}});});
  ["wMix","wPack","wFerm"].forEach(function(id){var el=$(id);if(el)el.addEventListener("input",function(){try{autoSave();}catch(e){}});});
- injectClearButtons();
+ injectClearButtons();injectPhraseEditors();bindSegTabs();
  });
  var lastDate=today;
  function on(id,ev,fn){var el=$(id);if(!el){console.warn("缺少元素",id);return;}el.addEventListener(ev,function(){try{fn.apply(this,arguments);}catch(e){console.error("按钮["+id+"]",e);var b=document.getElementById("errBar");if(b){b.style.display="block";b.textContent="操作失败["+id+"]："+(e&&e.message);}toast("操作失败，请截图发我");}});}
