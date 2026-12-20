@@ -117,19 +117,18 @@ details.acc .acc-body{padding:11px 13px 13px;}
 .wbox label{display:block;font-size:13px;font-weight:700;color:var(--purple-d);margin-bottom:4px;}
 .wbox textarea{min-height:96px !important;font-size:14px;line-height:1.6;}
 .clear-sec{margin-top:6px !important;}
-.acc-body>textarea,#rawMsg{min-height:132px !important;line-height:1.65;}
+.acc-body>textarea{min-height:132px !important;line-height:1.65;}
 #tplEditor textarea{min-height:96px !important;}
 textarea{max-height:480px;}
-.seg-tabs{display:flex;gap:8px;margin:10px 0 2px;}
-.seg{flex:1;border:1px solid var(--line);background:#fff;color:var(--sub);border-radius:9px;padding:10px 6px;font-size:13.5px;font-weight:700;cursor:pointer;font-family:inherit;line-height:1.3;}
-.seg.active{background:var(--purple);color:#fff;border-color:var(--purple);}
 .phrase-toggle{margin-top:8px;width:100%;border:1px dashed #b9a6f5;background:#faf8ff;color:var(--purple-d);border-radius:8px;padding:8px;font-size:12.5px;font-weight:700;cursor:pointer;font-family:inherit;}
 .phrase-box{margin-top:6px;}
 .phrase-box textarea{min-height:96px !important;}
 .toast{position:fixed;left:50%;bottom:110px;transform:translateX(-50%);background:rgba(20,24,33,.88);color:#fff;padding:10px 18px;border-radius:22px;font-size:13.5px;z-index:80;opacity:0;transition:opacity .2s;pointer-events:none;max-width:86%;text-align:center;}
 .toast.show{opacity:1;}
 .bottom-bar{position:fixed;left:0;right:0;bottom:0;background:#fff;padding:10px 14px calc(10px + env(safe-area-inset-bottom));box-shadow:0 -2px 12px rgba(0,0,0,.08);z-index:40;}
-.bottom-bar .inner{max-width:520px;margin:0 auto;}
+.bottom-bar .inner{max-width:520px;margin:0 auto;display:flex;gap:10px;align-items:center;}
+.bottom-bar .inner .btn{flex:1;}
+.bottom-bar .inner #btnGen{flex:1.35;}
 .hist-sel{font-size:13px;}
 .help-steps{font-size:13px;line-height:1.8;}
 .help-steps b{color:var(--purple-d);}
@@ -144,24 +143,12 @@ textarea{max-height:480px;}
     <span class="date-pill" id="todayPill"></span>
   </div>
 
-  <div class="daily-tip" id="dailyTip">📌 每天3步：①粘贴群消息或点产品录产量 → ②核对修改 → ③生成图片发群。<span id="tipClose">×</span></div>
+  <div class="daily-tip" id="dailyTip">📌 每天3步：①分车间粘报数（或点产品录产量）→ ②核对修改 → ③生成日报发群。<span id="tipClose">×</span></div>
 
   <div class="card">
-    <h2>① 粘贴群消息，自动归类 <span class="hint">可选</span></h2>
-    <div class="seg-tabs">
-      <button type="button" class="seg active" data-pane="paneAuto">整段粘贴 · 自动拆分</button>
-      <button type="button" class="seg" data-pane="paneW">分车间粘贴 · 合并</button>
-    </div>
-    <div id="paneAuto">
-      <div class="quick-tip">把各车间群里的报数整段复制进来，点「智能拆分」；语音先转文字。本次识别到的栏目会覆盖旧内容，分完可在下方逐格改。</div>
-      <textarea id="rawMsg" placeholder="例如：&#10;1.调配、灌装车间完成：1、英婷…30300包。&#10;2.包装车间完成：…&#10;明日计划：…"></textarea>
-      <div class="btn-row">
-        <button class="btn btn-primary" id="btnSplit">智能拆分填入</button>
-        <button class="btn btn-line" id="btnClearRaw">清空</button>
-      </div>
-    </div>
-    <div id="paneW" style="display:none;">
-      <div class="quick-tip">群里按车间分开发时用这个更稳：三个框分别粘，点合并后按固定顺序编号，覆盖下方「核心数据」。</div>
+    <h2>① 分车间粘贴报数 <span class="hint">可选</span></h2>
+    <div id="paneW">
+      <div class="quick-tip">把群里各车间的报数分别粘进对应框（每行一条），点「合并到核心数据」后按固定顺序编号，覆盖下方「核心数据」。</div>
       <div class="wbox"><label>① 调配、灌装车间</label><textarea id="wMix" placeholder="只粘这一个车间的报数，每行一条；例如：1、英婷…50ml灌装30300包。"></textarea></div>
       <div class="wbox"><label>② 包装车间</label><textarea id="wPack" placeholder="只粘包装车间的报数，每行一条"></textarea></div>
       <div class="wbox"><label>③ 发酵车间</label><textarea id="wFerm" placeholder="只粘发酵车间的报数，每行一条"></textarea></div>
@@ -188,11 +175,6 @@ textarea{max-height:480px;}
     </div>
     <label class="fld">请假原因（无则留空）</label>
     <input type="text" id="fLeaveReason" placeholder="如：事假、病假…">
-    <div class="btn-row">
-      <button class="btn btn-ghost btn-sm" id="btnPrevDay">‹ 前一天</button>
-      <select id="histSel" class="hist-sel" style="flex:1.4"></select>
-      <button class="btn btn-ghost btn-sm" id="btnCopyPrev">带入昨日</button>
-    </div>
   </div>
 
   <div class="card" style="padding:6px 14px;">
@@ -229,7 +211,7 @@ textarea{max-height:480px;}
           <div id="qItems" style="margin-top:6px;"></div>
           <label class="switch-line"><input type="checkbox" id="qDone"> 本次添加的条目默认带「已完单」</label>
         </div>
-        <div class="quick-tip" style="margin-top:9px;">整段群消息可粘到顶部「① 粘贴群消息」自动拆分；若按车间分开发，用顶部「分车间粘贴」标签页。车间标题会自动加粗。</div>
+        <div class="quick-tip" style="margin-top:9px;">顶部「① 分车间粘贴报数」可把各车间报数分别粘入后一键合并；车间标题会自动加粗。</div>
         <textarea id="fData" style="min-height:150px" placeholder="1.调配、灌装车间完成：&#10;1、英婷…50ml灌装30300包。"></textarea>
         <div class="chips" data-sec="data"></div>
       </div>
@@ -297,14 +279,18 @@ textarea{max-height:480px;}
 
 </div>
 
-<div class="bottom-bar"><div class="inner"><button class="btn btn-primary" id="btnGen">生成日报长图</button></div></div>
+<div class="bottom-bar"><div class="inner">
+  <button class="btn btn-line" id="btnSave">💾 保存</button>
+  <button class="btn btn-line" id="btnExit">退出</button>
+  <button class="btn btn-primary" id="btnGen">生成日报</button>
+</div></div>
 
 <div class="mask" id="mask">
   <div class="sheet">
     <button type="button" class="mask-x" id="btnCloseMaskX" aria-label="关闭">×</button>
-    <h3>日报长图已生成</h3>
+    <h3>日报已生成</h3>
     <p class="tip">iPhone：长按图片 →「存储到相册」，再发微信群；<br>若分享无反应，请用 Safari 打开。</p>
-    <img id="resultImg" alt="日报长图">
+    <img id="resultImg" alt="日报图片">
     <div class="btn-row">
       <button class="btn btn-ghost" id="btnShare">分享 / 存图</button>
       <button class="btn btn-line" id="btnCloseMask">关闭</button>
@@ -419,21 +405,23 @@ function currentState(){var s={};FIELDS.forEach(function(k){var el=$("f"+cap(k))
 function applyState(s){FIELDS.forEach(function(k){var el=$("f"+cap(k));if(!el||s[k]===undefined||s[k]===null)return;if(el.type==="checkbox")el.checked=!!s[k];else el.value=s[k];});["wMix","wPack","wFerm"].forEach(function(id){var el=$(id);if(el&&s[id]!==undefined&&s[id]!==null)el.value=s[id];});render();updateCounts();refreshHist();if(typeof renderDateQuick==="function")renderDateQuick();if(typeof autoGrowAll==="function")autoGrowAll();}
 var saveTimer;
 function autoSave(){clearTimeout(saveTimer);saveTimer=setTimeout(function(){var s=currentState();if(s.date){var a=loadAll();a[s.date]=s;saveAll(a);}saveProfile();refreshHist();},350);}
+function saveNow(){
+ var de=$("fDate");if(!de.value)de.value=todayStr();
+ var s=currentState(),a=loadAll();a[de.value]=s;saveAll(a);saveProfile();refreshHist();
+ toast("已保存到 "+de.value);
+}
+function exitApp(){
+ if(!confirm("保存当前内容并退出？"))return;
+ saveNow();
+ try{window.close();}catch(e){}
+ setTimeout(function(){if(!window.closed)toast("已保存，可直接关闭本页面");},150);
+}
 
 function refreshHist(){
- var sel=$("histSel"),dateEl=$("fDate");if(!sel||!dateEl)return;
- var all=loadAll(),dates=Object.keys(all).sort().reverse(),cur=dateEl.value;
- sel.innerHTML='<option value="">历史日期…</option>';
- dates.forEach(function(d){var o=document.createElement("option");o.value=d;o.textContent=d+"（"+(all[d].dept||"日报")+"）";if(d===cur)o.selected=true;sel.appendChild(o);});
+ var dateEl=$("fDate");if(!dateEl)return;
+ var sel=$("histSel"),all=loadAll(),dates=Object.keys(all).sort().reverse(),cur=dateEl.value;
+ if(sel){sel.innerHTML='<option value="">历史日期…</option>';dates.forEach(function(d){var o=document.createElement("option");o.value=d;o.textContent=d+"（"+(all[d].dept||"日报")+"）";if(d===cur)o.selected=true;sel.appendChild(o);});}
  renderHistory();
-}
-function copyPrevDay(){
- var cur=$("fDate").value,all=loadAll(),dates=Object.keys(all).filter(function(d){return d<cur;}).sort();
- if(!dates.length){toast("没有更早的历史记录");return;}
- var prev=all[dates[dates.length-1]],n=0;
- ["done","data","issue","project","plan","support"].forEach(function(k){if(prev[k]&&!$("f"+cap(k)).value.trim()){$("f"+cap(k)).value=prev[k];n++;}});
- toast(n?("已带入 "+dates[dates.length-1]+" 的空板块"):"各板块已有内容，未覆盖");
- autoSave();render();
 }
 function fillFromTemplate(){
  var t=getTpl();
@@ -641,30 +629,6 @@ function appendProduct(groupName,it,qty,done){
  render();updateCounts();autoSave();toast("已添加："+it.name);
 }
 
-/* 智能拆分 */
-var RULES=[
- {key:"done",title:["今日已完成","完成事项","已完成工作","今日工作","工作完成"],kw:["督导","巡查","审核","跟进","排产","排线","生产任务","完成生产","处理","安排","检查","对接","落实","召开","会议","发货","入库","出库","盘点","培训","整改"]},
- {key:"data",title:["核心数据","关键指标","产量","生产数据","数据汇总"],kw:["车间","灌装","包装","发酵","组装","贴标","熬制","榨汁","原液","成品","产量","产能","公斤","千克","kg","盒","包","支","瓶","袋","吨","箱","批次","良品","不良"]},
- {key:"issue",title:["问题","异常","卡点","问题清单"],kw:["异常","故障","缺料","停机","不良","返工","报废","投诉","延误","短缺","卡顿","超限","隐患","事故","待解决"]},
- {key:"project",title:["重点跟进","专项","跟进项目","交办","遗留问题","项目进度"],kw:["专项","布局图","出差","参观","交办","遗留","跟进项目","新工厂","筹建","整改闭环","进度"]},
- {key:"plan",title:["明日计划","明日工作","工作计划","次日计划"],kw:["明日","明天","次日","计划跟进","计划完成","计划巡查","计划审核"]},
- {key:"support",title:["协调","支持事项","需支持","请示","董事长","总经办协调"],kw:["协调","支持","请示","请董事长","请总经办","需领导","拍板"]}
-];
-function detectTitle(l){var t=l.replace(/^[\s\d\.、:：)）]+/,"").replace(/[:：\s]+$/,"").trim();if(t.length>20)return null;for(var i=0;i<RULES.length;i++)for(var j=0;j<RULES[i].title.length;j++)if(t.indexOf(RULES[i].title[j])>=0)return RULES[i].key;return null;}
-function isDataLine(l){if(/\d[\d,，.]*\s*(包|盒|支|瓶|袋|公斤|千克|kg|吨|箱|条|个|件|套|罐|桶|片|粒|ml|毫升|升|L)/i.test(l))return true;if(/(车间|工段|班组|灌装|包装|发酵|组装|贴标|熬制|榨汁|原液|产量|产能|成品|良品|不良品)/.test(l)&&/\d/.test(l))return true;return false;}
-function classify(l){if(isDataLine(l))return"data";for(var i=0;i<RULES.length;i++)for(var j=0;j<RULES[i].kw.length;j++)if(l.indexOf(RULES[i].kw[j])>=0)return RULES[i].key;return"done";}
-function splitRaw(){
- var raw=$("rawMsg").value.replace(/\r/g,"");if(!raw.trim()){toast("请先粘贴群消息");return;}
- // 清理微信噪声：表情占位、@、纯时间、收到/好的等应答、外层【】大标题
- var lines=raw.split("\n").map(function(ln){return ln.replace(/@[^\s@]+/g,"").replace(/\[.*?\]/g,"").replace(/^\s*\d{1,2}:\d{2}(:\d{2})?\s*/,"").trim();}).filter(function(s){return s&&!/^(收到|好的?|嗯+|ok|OK|是的?|对的?|谢谢|辛苦|点赞|\[.*\])$/.test(s);});
- var b={done:[],data:[],issue:[],project:[],plan:[],support:[]},cur=null,titleHits=0;
- lines.forEach(function(s){var tk=detectTitle(s);if(tk){cur=tk;titleHits++;return;}b[cur||classify(s)].push(s);});
- var map={done:"fDone",data:"fData",issue:"fIssue",project:"fProject",plan:"fPlan",support:"fSupport"},lab={done:"完成",data:"数据",issue:"问题",project:"专项",plan:"计划",support:"协调"},filled=[];
- Object.keys(b).forEach(function(k){if(!b[k].length)return;var el=$(map[k]);if(!el)return;var add=b[k].join("\n");if(k==="data"){el.value=mergeData("",add);}else{el.value=add;}filled.push(lab[k]);});
- if(!filled.length){alert("没有识别到可填入的内容。\n\n请确认：1）已把群里的文字整段复制进来（语音需先转文字）；2）每行一条。\n你也可以直接在下方各栏目手动粘贴。");return;}
- toast("已拆分到："+filled.join("、")+"，请核对数字");autoSave();render();updateCounts();
-}
-
 /* 分车间粘贴：把一个框里的多行清理成纯条目（去掉车间标题、行首序号、行内车间前缀） */
 function extractBoxLines(txt){
   var out=[];
@@ -740,20 +704,8 @@ function injectPhraseEditors(){
     });
   });
 }
-/* 顶部“整段拆分 / 分车间合并”标签切换 */
+/* 固定话术折叠展开时的自适应增高 */
 function bindSegTabs(){
-  var tabs=document.querySelectorAll(".seg-tabs .seg");
-  tabs.forEach(function(b){
-    b.addEventListener("click",function(){
-      tabs.forEach(function(x){x.classList.remove("active");});
-      b.classList.add("active");
-      var p=b.getAttribute("data-pane");
-      var a=$("paneAuto"),w=$("paneW");
-      if(a)a.style.display=p==="paneAuto"?"":"none";
-      if(w)w.style.display=p==="paneW"?"":"none";
-      if(p==="paneW")setTimeout(autoGrowAll,60);
-    });
-  });
   var td=$("tplDetails");
   if(td)td.addEventListener("toggle",function(){if(td.open)setTimeout(autoGrowAll,60);});
 }
@@ -874,9 +826,13 @@ function bind(){
    var all=loadAll(),ever=!!localStorage.getItem(STORE_KEY);
    if(!localStorage.getItem(TPL_KEY))localStorage.setItem(TPL_KEY,JSON.stringify(DEFAULT_TPL));
    getProductsText();
-   if(all[today])applyState(all[today]);
+   if(all[today]){applyState(all[today]);}
    else if(!ever){applyState(DEMO);$("fDate").value=today;autoSave();setTimeout(function(){toast("已填入12.10示例，改成今天数据即可");},400);}
-   else fillFromTemplate();
+   else{
+     var lastDates=Object.keys(all).sort().reverse();
+     if(lastDates.length){applyState(all[lastDates[0]]);$("fDate").value=today;}
+     else fillFromTemplate();
+   }
    renderTplEditor();renderChips();renderQuick();
  });
 
@@ -890,11 +846,8 @@ function bind(){
  function on(id,ev,fn){var el=$(id);if(!el){console.warn("缺少元素",id);return;}el.addEventListener(ev,function(){try{fn.apply(this,arguments);}catch(e){console.error("按钮["+id+"]",e);var b=document.getElementById("errBar");if(b){b.style.display="block";b.textContent="操作失败["+id+"]："+(e&&e.message);}toast("操作失败，请截图发我");}});}
  on("fDate","change",function(){var d=this.value;if(!d)return;renderDateQuick();if(d===lastDate)return;var a=loadAll();if(a[d])applyState(a[d]);else fillFromTemplate();lastDate=d;});
  on("dateQuick","change",function(){var d=this.value;if(!d)return;var de=$("fDate");de.value=d;renderDateQuick();if(d===lastDate)return;var a=loadAll();if(a[d])applyState(a[d]);else fillFromTemplate();lastDate=d;});
- on("btnPrevDay","click",function(){var d=new Date($("fDate").value);d.setDate(d.getDate()-1);var ds=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");$("fDate").value=ds;renderDateQuick();lastDate=ds;var a=loadAll();if(a[ds])applyState(a[ds]);else fillFromTemplate(ds);});
- on("histSel","change",function(){if(!this.value)return;var a=loadAll();if(a[this.value]){applyState(a[this.value]);lastDate=this.value;autoSave();}});
- on("btnCopyPrev","click",copyPrevDay);
- on("btnSplit","click",splitRaw);
- on("btnClearRaw","click",function(){$("rawMsg").value="";});
+ on("btnSave","click",saveNow);
+ on("btnExit","click",exitApp);
  on("btnMergeW","click",mergeWorkshopBoxes);
  on("btnClearW","click",function(){["wMix","wPack","wFerm"].forEach(function(id){$(id).value="";});autoSave();toast("三个分粘框已清空");});
  on("btnQuickToggle","click",function(){var p=$("quickPanel");p.style.display=p.style.display==="none"?"block":"none";if(p.style.display==="block")renderQuick();});
