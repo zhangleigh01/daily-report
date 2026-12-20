@@ -132,6 +132,42 @@ textarea{max-height:480px;}
 .hist-sel{font-size:13px;}
 .help-steps{font-size:13px;line-height:1.8;}
 .help-steps b{color:var(--purple-d);}
+
+/* ===== v10 产品级美化 ===== */
+.head-right{display:flex;align-items:center;gap:8px;}
+.save-state{font-size:11.5px;color:var(--green);background:#eaf7f1;padding:4px 10px;border-radius:20px;font-weight:600;white-space:nowrap;}
+.save-state.dirty{color:#8a6d1d;background:#fff8e6;}
+.app-head{margin:6px 2px 12px;}
+.app-head h1{font-size:18px;letter-spacing:.2px;}
+.card{padding:15px 15px 16px;margin-bottom:13px;border-radius:16px;}
+.card>h2{font-size:15px;margin-bottom:12px;}
+label.fld{margin:12px 0 6px;font-size:12.5px;}
+input[type=text],input[type=date],input[type=number],textarea,select{border-radius:11px;padding:11px 12px;font-size:15px;}
+textarea{min-height:80px;border-radius:11px;}
+.row2{gap:12px;}.row3{gap:10px;}
+/* 底部操作栏：加大触控区，层级分明 */
+.bottom-bar{padding:12px 14px calc(12px + env(safe-area-inset-bottom));}
+.bottom-bar .inner{gap:10px;}
+.bottom-bar .inner .btn{height:48px;border-radius:12px;font-size:15px;letter-spacing:.3px;}
+.bottom-bar .inner #btnSave{flex:1;}
+.bottom-bar .inner #btnExit{flex:.85;}
+.bottom-bar .inner #btnGen{flex:1.4;}
+/* 分车间标签色块 */
+.wbox{margin:11px 0;}
+.wbox label{display:flex;align-items:center;gap:7px;font-size:13.5px;}
+.wbox label::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--purple);}
+/* 折叠面板 */
+details.acc{border-radius:13px;margin-bottom:10px;}
+details.acc>summary{padding:13px 14px;font-size:14.5px;}
+details.acc .tag{font-size:11.5px;background:var(--purple-l);color:var(--purple-d);padding:2px 9px;border-radius:11px;font-weight:600;}
+/* 收工遮罩 */
+.exit-sheet{text-align:center;padding-top:30px;}
+.exit-ico{width:64px;height:64px;border-radius:50%;background:#eaf7f1;color:var(--green);font-size:32px;display:flex;align-items:center;justify-content:center;margin:0 auto 14px;}
+.exit-sheet h3{font-size:18px;margin-bottom:8px;}
+.exit-sheet .tip{margin-bottom:18px;}
+.exit-sheet .btn-row{margin-top:8px;}
+.chip{border-radius:16px;padding:7px 12px;}
+.btn-sm{border-radius:9px;}
 </style>
 </head>
 <body>
@@ -140,7 +176,10 @@ textarea{max-height:480px;}
 <div class="wrap">
   <div class="app-head">
     <h1>📋 生产日报生成器</h1>
-    <span class="date-pill" id="todayPill"></span>
+    <span class="head-right">
+      <span class="save-state" id="saveState">已就绪</span>
+      <span class="date-pill" id="todayPill"></span>
+    </span>
   </div>
 
   <div class="daily-tip" id="dailyTip">📌 每天3步：①分车间粘报数（或点产品录产量）→ ②核对修改 → ③生成日报发群。<span id="tipClose">×</span></div>
@@ -298,6 +337,18 @@ textarea{max-height:480px;}
   </div>
 </div>
 
+<div class="mask" id="exitMask">
+  <div class="sheet exit-sheet">
+    <div class="exit-ico">✅</div>
+    <h3>今日日报已保存</h3>
+    <p class="tip" id="exitMsg">内容已存到本机，可直接关闭本页面。</p>
+    <div class="btn-row">
+      <button class="btn btn-line" id="btnExitBack">继续填写</button>
+      <button class="btn btn-primary" id="btnExitClose">关闭页面</button>
+    </div>
+  </div>
+</div>
+
 <div class="toast" id="toast"></div>
 
 <script>/*!
@@ -404,17 +455,26 @@ function serializeProducts(g){return g.map(function(x){return "##"+x.name+"\n"+x
 function currentState(){var s={};FIELDS.forEach(function(k){var el=$("f"+cap(k));if(!el)return;if(el.type==="checkbox")s[k]=el.checked;else if(el.type==="number")s[k]=el.value===""?"":Number(el.value);else s[k]=el.value;});["wMix","wPack","wFerm"].forEach(function(id){var el=$(id);if(el)s[id]=el.value;});return s;}
 function applyState(s){FIELDS.forEach(function(k){var el=$("f"+cap(k));if(!el||s[k]===undefined||s[k]===null)return;if(el.type==="checkbox")el.checked=!!s[k];else el.value=s[k];});["wMix","wPack","wFerm"].forEach(function(id){var el=$(id);if(el&&s[id]!==undefined&&s[id]!==null)el.value=s[id];});render();updateCounts();refreshHist();if(typeof renderDateQuick==="function")renderDateQuick();if(typeof autoGrowAll==="function")autoGrowAll();}
 var saveTimer;
-function autoSave(){clearTimeout(saveTimer);saveTimer=setTimeout(function(){var s=currentState();if(s.date){var a=loadAll();a[s.date]=s;saveAll(a);}saveProfile();refreshHist();},350);}
+function autoSave(){clearTimeout(saveTimer);saveTimer=setTimeout(function(){var s=currentState();if(s.date){var a=loadAll();a[s.date]=s;saveAll(a);}saveProfile();refreshHist();markSaved();},350);}
+function stamp(){var d=new Date();return String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0");}
+function markSaved(){var st=$("saveState");if(!st)return;st.textContent="已保存 "+stamp();st.classList.remove("dirty");}
 function saveNow(){
  var de=$("fDate");if(!de.value)de.value=todayStr();
- var s=currentState(),a=loadAll();a[de.value]=s;saveAll(a);saveProfile();refreshHist();
+ var s=currentState(),a=loadAll();a[de.value]=s;saveAll(a);saveProfile();refreshHist();markSaved();
  toast("已保存到 "+de.value);
 }
 function exitApp(){
- if(!confirm("保存当前内容并退出？"))return;
  saveNow();
+ var t=$("toast");if(t)t.classList.remove("show");
+ var em=$("exitMask");
+ $("exitMsg").textContent="今日日报已保存到 "+($("fDate").value||"今天")+"，可直接关闭本页面。";
  try{window.close();}catch(e){}
- setTimeout(function(){if(!window.closed)toast("已保存，可直接关闭本页面");},150);
+ setTimeout(function(){ if(!window.closed&&em)em.classList.add("show"); },120);
+}
+function closeExitMask(){var em=$("exitMask");if(em)em.classList.remove("show");}
+function closePage(){
+ try{window.close();}catch(e){}
+ setTimeout(function(){ if(!window.closed){toast("请点页面左上角 × 或上滑关闭标签页");closeExitMask();} },150);
 }
 
 function refreshHist(){
@@ -848,6 +908,8 @@ function bind(){
  on("dateQuick","change",function(){var d=this.value;if(!d)return;var de=$("fDate");de.value=d;renderDateQuick();if(d===lastDate)return;var a=loadAll();if(a[d])applyState(a[d]);else fillFromTemplate();lastDate=d;});
  on("btnSave","click",saveNow);
  on("btnExit","click",exitApp);
+ on("btnExitBack","click",closeExitMask);
+ on("btnExitClose","click",closePage);
  on("btnMergeW","click",mergeWorkshopBoxes);
  on("btnClearW","click",function(){["wMix","wPack","wFerm"].forEach(function(id){$(id).value="";});autoSave();toast("三个分粘框已清空");});
  on("btnQuickToggle","click",function(){var p=$("quickPanel");p.style.display=p.style.display==="none"?"block":"none";if(p.style.display==="block")renderQuick();});
