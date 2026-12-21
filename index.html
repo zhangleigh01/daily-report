@@ -464,17 +464,17 @@ function saveNow(){
  toast("已保存到 "+de.value);
 }
 function exitApp(){
- saveNow();
+ try{saveNow();}catch(e){console.error("退出保存异常",e);}
  var t=$("toast");if(t)t.classList.remove("show");
- var em=$("exitMask");
- $("exitMsg").textContent="今日日报已保存到 "+($("fDate").value||"今天")+"，可直接关闭本页面。";
+ var em=$("exitMask"),msg=$("exitMsg"),dv=$("fDate");
+ if(msg)msg.textContent="今日日报已保存到 "+((dv&&dv.value)||"今天")+"，可直接关闭本页面。";
+ if(em)em.classList.add("show");
  try{window.close();}catch(e){}
- setTimeout(function(){ if(!window.closed&&em)em.classList.add("show"); },120);
 }
 function closeExitMask(){var em=$("exitMask");if(em)em.classList.remove("show");}
 function closePage(){
- try{window.close();}catch(e){}
- setTimeout(function(){ if(!window.closed){toast("请点页面左上角 × 或上滑关闭标签页");closeExitMask();} },150);
+ var closed=false;try{window.close();closed=!!window.closed;}catch(e){}
+ if(!closed){toast("请点页面左上角 × 或上滑关闭标签页");closeExitMask();}
 }
 
 function refreshHist(){
