@@ -10,5 +10,5 @@ self.addEventListener("fetch",e=>{
   e.respondWith(fetch(e.request).then(function(resp){var cp=resp.clone();caches.open(CACHE).then(function(c){c.put("./index.html",cp);}).catch(function(){});return resp;}).catch(function(){return caches.match("./index.html");}));
   return;
  }
- e.respondWith(caches.match(e.request).then(function(r){return r||fetch(e.request).then(function(resp){var cp=resp.clone();caches.open(CACHE).then(function(c){c.put(e.request,cp);}).catch(function(){});return cp;}).catch(function(){return caches.match("./index.html");});}));
+ e.respondWith(caches.match(e.request).then(function(r){return r||fetch(e.request).then(function(resp){var cp=resp.clone();caches.open(CACHE).then(function(c){c.put(e.request,cp);}).catch(function(){});return resp;}).catch(function(){return caches.match("./index.html");});}));
 });
