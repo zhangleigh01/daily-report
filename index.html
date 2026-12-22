@@ -391,7 +391,7 @@ var DEFAULT_TPL={
   support:["无"]
  },
  phrases:{
-  done:["督导发酵、调配、灌装、包装各小组今日生产任务完成，审核各小组日报产能。","巡查各车间排产、排线情况，正常。","巡查各车间小组生产、品质情况，正常。","审核当日生产排单：灌装车间PP瓶装__条线、灌膏滋__条线，共__条线；包装车间袋包酶饮、膏滋共__条线。","根据生产排单审核用工需求：内部调整。"],
+  done:["督导发酵、调配、灌装、包装各小组今日生产任务完成，审核各小组日报产能。","巡查各车间排产、排线情况，正常。","巡查各车间小组生产、品质情况，正常。","审核当日生产排单：灌装车间PP瓶装__条线、灌膏滋__条线，共__条线；包装车间袋包酶饮、膏滋共__条线。","根据生产排单审核用工需求：内部调整。","审核各车间指令单、配方表、工艺流程无误。"],
   data:["1.调配、灌装车间完成：","2.包装车间完成：","3.发酵车间完成："],
   issue:["无异常"],
   project:["跟进昨日遗留问题闭环。","制作新工厂车间布局图。","制作出差参观计划。"],
@@ -414,16 +414,6 @@ var DEFAULT_PRODUCTS=[
  "动力离心原液|生产|公斤",
  "橙子榨汁|生产|公斤"
 ].join("\n");
-
-var DEMO={
- date:"2026-12-10",dept:"生产部",reporter:"张雷雷",leader:"厂长",should:36,actual:36,leave:0,leaveReason:"",
- done:"1.督导发酵、调配、灌装、包装各小组今日生产任务完成，审核各小组日报产能。\n2.巡查各车间排产、排线情况，正常。\n3.巡查各车间小组生产、品质情况，正常。\n4.审核11号生产计划，生产排单灌装车间PP瓶装1条线、灌膏滋1条线，共2条线；包装车间袋包酶饮、膏滋共1条线；审核生产相关单据（原图右侧被截断，请补全）。\n5.根据11号生产排单，审核用工需求：内部调整。",
- data:"1.调配、灌装车间完成：\n1、英婷 糖亢镁白清排活性酶饮50ml灌装30300包。\n2、靓澜之冠 澜冠古方醇萃清和饮灌装25200包。\n3、宫玺王后 月月好八珍御养膏熬制189公斤。\n2.包装车间完成：\n1、钰幂 SOH益生元饮品组装成品2017盒，已完单。\n2、康养之本 草本源气饮手工贴标300支，已完单。\n3、璞美人 元本荣华活力饮组装成品4525盒，已完单。\n4、金养康 人参黄精御养膏组装成品2400盒。\n3.发酵车间完成：\n动力离心原液3200公斤。\n橙子榨汁18公斤。",
- issue:"无异常",
- project:"1.制作新工厂车间布局图。\n2.制作出差参观计划。",
- plan:"1.计划跟进各车间生产任务完成情况，审核各车间生产日报，检查各生产车间排产、排线及临时用人情况。\n2.巡查、处理车间生产、品质、工艺异常。\n3.完成生产部日常行政管理工作。",
- support:"无",showHead:true,showFoot:false
-};
 
 var FIELDS=["date","dept","reporter","leader","should","actual","leave","leaveReason","done","data","issue","project","plan","support","showHead","showFoot"];
 
@@ -884,7 +874,7 @@ function bind(){
    if(!localStorage.getItem(TPL_KEY))localStorage.setItem(TPL_KEY,JSON.stringify(DEFAULT_TPL));
    getProductsText();
    if(all[today]){applyState(all[today]);}
-   else if(!ever){applyState(DEMO);$("fDate").value=today;autoSave();setTimeout(function(){toast("已填入12.10示例，改成今天数据即可");},400);}
+   else if(!ever){fillFromTemplate();$("fDate").value=today;}
    else{
      var lastDates=Object.keys(all).sort().reverse();
      if(lastDates.length){applyState(all[lastDates[0]]);$("fDate").value=today;}
