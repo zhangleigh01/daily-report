@@ -341,10 +341,10 @@ details.acc .tag{font-size:11.5px;background:var(--purple-l);color:var(--purple-
   <div class="sheet exit-sheet">
     <div class="exit-ico">✅</div>
     <h3>今日日报已保存</h3>
-    <p class="tip" id="exitMsg">内容已存到本机，可直接关闭本页面。</p>
+    <p class="tip" id="exitMsg">内容已存到本机。</p>
     <div class="btn-row">
       <button class="btn btn-line" id="btnExitBack">继续填写</button>
-      <button class="btn btn-primary" id="btnExitClose">关闭页面</button>
+      <button class="btn btn-primary" id="btnExitClose">完成了</button>
     </div>
   </div>
 </div>
@@ -463,18 +463,19 @@ function saveNow(){
  var s=currentState(),a=loadAll();a[de.value]=s;saveAll(a);saveProfile();refreshHist();markSaved();
  toast("已保存到 "+de.value);
 }
+function isStandaloneMode(){try{return window.navigator.standalone===true||(window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches);}catch(e){return false;}}
+function exitTip(){return isStandaloneMode()?"可按手机返回键或上滑回桌面。":"可按返回键或关闭标签页。";}
 function exitApp(){
  try{saveNow();}catch(e){console.error("退出保存异常",e);}
  var t=$("toast");if(t)t.classList.remove("show");
  var em=$("exitMask"),msg=$("exitMsg"),dv=$("fDate");
- if(msg)msg.textContent="今日日报已保存到 "+((dv&&dv.value)||"今天")+"，可直接关闭本页面。";
+ if(msg)msg.textContent="今日日报已保存到 "+((dv&&dv.value)||"今天")+"，"+exitTip();
  if(em)em.classList.add("show");
- try{window.close();}catch(e){}
 }
 function closeExitMask(){var em=$("exitMask");if(em)em.classList.remove("show");}
-function closePage(){
- var closed=false;try{window.close();closed=!!window.closed;}catch(e){}
- if(!closed){toast("请点页面左上角 × 或上滑关闭标签页");closeExitMask();}
+function finishExit(){
+ closeExitMask();
+ toast("已保存，"+exitTip());
 }
 
 function refreshHist(){
@@ -909,7 +910,7 @@ function bind(){
  on("btnSave","click",saveNow);
  on("btnExit","click",exitApp);
  on("btnExitBack","click",closeExitMask);
- on("btnExitClose","click",closePage);
+ on("btnExitClose","click",finishExit);
  on("btnMergeW","click",mergeWorkshopBoxes);
  on("btnClearW","click",function(){["wMix","wPack","wFerm"].forEach(function(id){$(id).value="";});autoSave();toast("三个分粘框已清空");});
  on("btnQuickToggle","click",function(){var p=$("quickPanel");p.style.display=p.style.display==="none"?"block":"none";if(p.style.display==="block")renderQuick();});
