@@ -290,10 +290,6 @@ details.acc .tag{font-size:11.5px;background:var(--purple-l);color:var(--purple-
 
     <label class="switch-line"><input type="checkbox" id="fShowHead" checked> 显示顶部大标题</label>
     <label class="switch-line"><input type="checkbox" id="fShowFoot"> 显示底部「填报时间 / 上级批示」栏</label>
-    <div class="btn-row" style="margin-bottom:12px;">
-      <button class="btn btn-line btn-sm" id="btnBlank">清空变化项（保留固定话术）</button>
-      <button class="btn btn-line btn-sm" id="btnLoadDemo">载入12.10示例</button>
-    </div>
   </div>
 
   <div class="card">
@@ -914,8 +910,6 @@ function bind(){
  on("btnMergeW","click",mergeWorkshopBoxes);
  on("btnClearW","click",function(){["wMix","wPack","wFerm"].forEach(function(id){$(id).value="";});autoSave();toast("三个分粘框已清空");});
  on("btnQuickToggle","click",function(){var p=$("quickPanel");p.style.display=p.style.display==="none"?"block":"none";if(p.style.display==="block")renderQuick();});
- on("btnBlank","click",function(){if(!confirm("清空今天的产量、专项等变化内容？固定话术保留（历史不受影响）。"))return;var t=getTpl();SECTIONS.forEach(function(s){var el=$("f"+cap(s.key));if(s.auto)el.value=(t.auto[s.key]||[]).join("\n");else el.value="";});render();updateCounts();autoSave();toast("已清空变化项，固定话术保留");});
- on("btnLoadDemo","click",function(){if(!confirm("载入12.10示例将覆盖当前内容，确定？"))return;applyState(DEMO);autoSave();});
  on("btnExport","click",exportBackup);
  on("importFile","change",function(){if(this.files&&this.files[0])importBackup(this.files[0]);this.value="";});
  on("btnCopyAll","click",function(){copyText(JSON.stringify({reports:loadAll(),profile:loadProfile(),templates:getTpl(),products:getProductsText()},null,2));});
