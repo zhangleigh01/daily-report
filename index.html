@@ -214,6 +214,7 @@ details.acc .tag{font-size:11.5px;background:var(--purple-l);color:var(--purple-
     </div>
     <label class="fld">请假原因（无则留空）</label>
     <input type="text" id="fLeaveReason" placeholder="如：事假、病假…">
+    <div id="lastHint" style="display:none;margin-top:9px;font-size:12.5px;line-height:1.6;color:var(--purple-d);background:var(--purple-l);border-radius:9px;padding:8px 10px;"></div>
   </div>
 
   <div class="card" style="padding:6px 14px;">
@@ -371,7 +372,7 @@ details.acc .tag{font-size:11.5px;background:var(--purple-l);color:var(--purple-
 (function(){
 "use strict";
 var $=function(id){return document.getElementById(id);};
-var STORE_KEY="prod_daily_report_v1",PROFILE_KEY="prod_daily_profile_v1",TPL_KEY="prod_daily_tpl_v2",PROD_KEY="prod_daily_products_v1",TIP_KEY="prod_daily_tip_closed";
+var STORE_KEY="prod_daily_report_v1",PROFILE_KEY="prod_daily_profile_v1",TPL_KEY="prod_daily_tpl_v2",PROD_KEY="prod_daily_products_v1",TIP_KEY="prod_daily_tip_closed",W_DRAFT_KEY="prod_daily_wboxes_v1";
 
 var SECTIONS=[
  {key:"done",name:"今日已完成工作",auto:true},
@@ -430,6 +431,13 @@ function isGroupLine(l){return /车间|工段|班组|小组/.test(l)&&l.length<=
 
 function loadAll(){try{return JSON.parse(localStorage.getItem(STORE_KEY))||{};}catch(e){return{};}}
 function saveAll(o){try{localStorage.setItem(STORE_KEY,JSON.stringify(o));}catch(e){}}
+/* 三个分车间粘贴框的实时草稿：不依赖按日期保存，粘贴即存，防止快速退出/跨天丢失 */
+function loadWDraft(){try{return JSON.parse(localStorage.getItem(W_DRAFT_KEY))||{};}catch(e){return{};}}
+function saveWDraft(){try{var d={date:($("fDate")&&$("fDate").value)||todayStr(),ts:Date.now()};["wMix","wPack","wFerm"].forEach(function(id){var el=$(id);if(el)d[id]=el.value;});localStorage.setItem(W_DRAFT_KEY,JSON.stringify(d));}catch(e){}}
+/* 启动恢复时：某个分粘框在“当天/最近记录”里为空，就用最近一次粘贴草稿兜底（用户主动清空时草稿也是空，不会被填回） */
+function fillWFromDraft(){var d=loadWDraft();if(!d)return;["wMix","wPack","wFerm"].forEach(function(id){var el=$(id);if(el&&!String(el.value||"").trim()&&d[id])el.value=d[id];});}
+function fmtCN(ds){var p=String(ds).split("-");return p.length===3?(+p[1])+"月"+(+p[2])+"日":ds;}
+function showLastHint(ds){var h=$("lastHint");if(!h)return;h.style.display="block";h.innerHTML="已自动带入 <b>"+fmtCN(ds)+"</b> 保存的内容，日期已默认为今天，可直接修改。若要查看那天的原始记录：";var b=document.createElement("button");b.type="button";b.className="btn btn-line btn-sm";b.textContent="查看 "+fmtCN(ds)+" 原记录";b.style.marginLeft="6px";b.addEventListener("click",function(){$("fDate").value=ds;$("fDate").dispatchEvent(new Event("change"));h.style.display="none";});h.appendChild(b);}
 function loadProfile(){try{return JSON.parse(localStorage.getItem(PROFILE_KEY))||{};}catch(e){return{};}}
 function saveProfile(){var p={dept:$("fDept").value,reporter:$("fReporter").value,leader:$("fLeader").value,should:$("fShould").value,actual:$("fActual").value,leave:$("fLeave").value};try{localStorage.setItem(PROFILE_KEY,JSON.stringify(p));}catch(e){}}
 function getTpl(){try{var t=JSON.parse(localStorage.getItem(TPL_KEY));if(t&&t.auto&&t.phrases)return t;}catch(e){}return JSON.parse(JSON.stringify(DEFAULT_TPL));}
@@ -449,6 +457,8 @@ function saveNow(){
  var s=currentState(),a=loadAll();a[de.value]=s;saveAll(a);saveProfile();refreshHist();markSaved();
  toast("已保存到 "+de.value);
 }
+/* 关键动作（如清空）立即落盘，不等防抖，避免快速退出后旧内容回填 */
+function persistNow(){try{var de=$("fDate");if(!de.value)de.value=todayStr();var s=currentState(),a=loadAll();a[de.value]=s;saveAll(a);saveProfile();refreshHist();markSaved();}catch(e){}}
 function isStandaloneMode(){try{return window.navigator.standalone===true||(window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches);}catch(e){return false;}}
 function exitTip(){return isStandaloneMode()?"可按手机返回键或上滑回桌面。":"可按返回键或关闭标签页。";}
 function exitApp(){
@@ -676,11 +686,22 @@ function appendProduct(groupName,it,qty,done){
  render();updateCounts();autoSave();toast("已添加："+it.name);
 }
 
-/* 分车间粘贴：把一个框里的多行清理成纯条目（去掉车间标题、行首序号、行内车间前缀） */
+/* 分车间粘贴框里的“纯标题行”判定：只有整行就是车间/工段标题时才跳过。
+   含数字（产量/数量）、或带产品/动作等具体内容的行一律保留，避免把“发酵正常”这类状态行误删。 */
+function isBoxTitleLine(l){
+  var t=stripNum(l).replace(/[:：\s]+$/,"").replace(/^[\s:：]+|[\s:：]+$/g,"");
+  if(!t)return true;
+  if(/\d/.test(t))return false;
+  var core=t.replace(/(完成情况|完成汇报|完成|汇报|数据|情况|日报|记录)$/,"");
+  if(/^(发酵|调配|灌装|包装|分装|生产)?(车间|工段|班组|小组|工序)$/.test(core))return true;
+  if(/^(发酵|调配|灌装|包装|分装|生产)$/.test(core))return true;
+  return false;
+}
+/* 分车间粘贴：把一个框里的多行清理成纯条目（只去掉真正的车间标题、行首序号、行内车间前缀） */
 function extractBoxLines(txt){
   var out=[];
   splitLines(txt).forEach(function(l){
-    if(isDataTitle(l))return;
+    if(isBoxTitleLine(l))return;
     var t=stripNum(l).trim();
     t=t.replace(/^[\u4e00-\u9fa5A-Za-z0-9、]{2,14}?(?:车间|工段|班组|小组)\s*[:：]\s*/,"");
     t=t.replace(/^[，,。；;：:\s]+|[，,。；;：:\s]+$/g,"").trim();
@@ -695,19 +716,21 @@ function mergeWorkshopBoxes(){
     {id:"wPack",title:"包装车间完成："},
     {id:"wFerm",title:"发酵车间完成："}
   ];
-  var out=[],sec=0,total=0;
+  var out=[],sec=0,total=0,warn=[];
   defs.forEach(function(d){
+    var raw=splitLines($(d.id).value);
     var lines=extractBoxLines($(d.id).value);
+    if(raw.length&&!lines.length)warn.push(d.title.replace(/[:：]$/,""));
     if(!lines.length)return;
     sec++;
     out.push(sec+"."+d.title);
     lines.forEach(function(t,i){out.push((i+1)+"、"+t);});
     total+=lines.length;
   });
-  if(!total){toast("三个框都是空的，请先把对应车间的报数粘进去");return;}
+  if(!total){toast("三个框都没识别到数据，请确认内容里每行是一条报数（纯标题行会自动跳过）");return;}
   $("fData").value=out.join("\n");
-  render();updateCounts();autoSave();
-  toast("已合并 "+sec+" 个车间、"+total+" 条到核心数据");
+  render();updateCounts();persistNow();saveWDraft();
+  toast("已合并 "+sec+" 个车间、"+total+" 条到核心数据"+(warn.length?"；"+warn.join("、")+" 只识别到标题，请核对":""));
 }
 /* 给每个主板块编辑框加“清空本栏”，方便清掉旧内容后重新粘贴 */
 function injectClearButtons(){
@@ -871,13 +894,23 @@ function bind(){
    if(p.leave!=="")$("fLeave").value=p.leave;else $("fLeave").value=0;
    if(p.actual)$("fActual").value=p.actual;
    var all=loadAll(),ever=!!localStorage.getItem(STORE_KEY);
+   var broughtFrom="";
    if(!localStorage.getItem(TPL_KEY))localStorage.setItem(TPL_KEY,JSON.stringify(DEFAULT_TPL));
    getProductsText();
-   if(all[today]){applyState(all[today]);}
+   if(all[today]){
+     applyState(all[today]);
+     fillWFromDraft();autoGrowAll();
+   }
    else if(!ever){fillFromTemplate();$("fDate").value=today;}
    else{
      var lastDates=Object.keys(all).sort().reverse();
-     if(lastDates.length){applyState(all[lastDates[0]]);$("fDate").value=today;}
+     if(lastDates.length){
+       broughtFrom=lastDates[0];
+       applyState(all[broughtFrom]);
+       $("fDate").value=today;
+       fillWFromDraft();autoGrowAll();
+       showLastHint(broughtFrom);
+     }
      else fillFromTemplate();
    }
    renderTplEditor();renderChips();renderQuick();
@@ -886,7 +919,7 @@ function bind(){
  safe("表单回填",function(){
  FIELDS.forEach(function(k){var el=$("f"+cap(k));if(!el)return;el.addEventListener("input",function(){try{render();updateCounts();autoSave();}catch(e){console.error(e);}});el.addEventListener("change",function(){try{autoSave();}catch(e){}});});
  ["fShould","fLeave"].forEach(function(id){var el=$(id);if(el)el.addEventListener("input",function(){try{calcActual();render();updateCounts();autoSave();}catch(e){console.error(e);}});});
- ["wMix","wPack","wFerm"].forEach(function(id){var el=$(id);if(el)el.addEventListener("input",function(){try{autoSave();}catch(e){}});});
+ ["wMix","wPack","wFerm"].forEach(function(id){var el=$(id);if(el)el.addEventListener("input",function(){try{saveWDraft();autoSave();}catch(e){}});});
  injectClearButtons();injectPhraseEditors();bindSegTabs();
  });
  var lastDate=today;
@@ -898,7 +931,7 @@ function bind(){
  on("btnExitBack","click",closeExitMask);
  on("btnExitClose","click",finishExit);
  on("btnMergeW","click",mergeWorkshopBoxes);
- on("btnClearW","click",function(){["wMix","wPack","wFerm"].forEach(function(id){$(id).value="";});autoSave();toast("三个分粘框已清空");});
+ on("btnClearW","click",function(){["wMix","wPack","wFerm"].forEach(function(id){$(id).value="";});saveWDraft();persistNow();toast("三个分粘框已清空");});
  on("btnQuickToggle","click",function(){var p=$("quickPanel");p.style.display=p.style.display==="none"?"block":"none";if(p.style.display==="block")renderQuick();});
  on("btnExport","click",exportBackup);
  on("importFile","change",function(){if(this.files&&this.files[0])importBackup(this.files[0]);this.value="";});
